@@ -41,3 +41,13 @@ void uart_puts(const char *text)
         uart_putc(*text++);
     }
 }
+
+void uart_puthex(uint64_t value)
+{
+    static const char digits[] = "0123456789ABCDEF";
+
+    uart_puts("0x");
+    for (int shift = 60; shift >= 0; shift -= 4) {
+        uart_putc(digits[(value >> shift) & 0x0F]);
+    }
+}
