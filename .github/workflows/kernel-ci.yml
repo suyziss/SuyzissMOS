@@ -25,13 +25,19 @@ jobs:
       - name: Build ARM64 kernel
         run: make
 
+      - name: Verify ELF architecture
+        run: |
+          file build/suyzissos.elf
+          readelf -h build/suyzissos.elf | grep -E 'Machine:.*AArch64'
+
       - name: Boot kernel in QEMU
         shell: bash
         run: |
           set +e
-          timeout 5s qemu-system-aarch64 \
+          timeout 8s qemu-system-aarch64 \
             -machine virt -cpu cortex-a53 -m 256M \
             -display none -serial stdio -monitor none \
+            -no-reboot -no-shutdown \
             -kernel build/suyzissos.elf > qemu.log 2>&1
           status=$?
           set -e
@@ -42,4 +48,15 @@ jobs:
           fi
 
           cat qemu.log
-          grep -F "[boot] milestone 0.1 complete" qemu.log
+          grep -F "[boot] milestone 0.3 complete" qemu.log
+
+      - name: Upload kernel and boot log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: suyzissos-kernel-arm64
+          path: |
+            build/suyzissos.elf
+            qemu.log
+          if-no-files-found: warn
+          retention-days: 14
