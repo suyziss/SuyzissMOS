@@ -162,13 +162,15 @@ static bool parse_fdt(uint64_t address, uint64_t *base, uint64_t *size)
     if (!reserve_terminated) return false;
 
     uint32_t depth = 0;
-    uint32_t address_cells[MAX_DEPTH] = { 2u };
-    uint32_t size_cells[MAX_DEPTH] = { 1u };
-    bool is_memory[MAX_DEPTH] = { false };
-    bool is_reserved_parent[MAX_DEPTH] = { false };
-    bool is_reserved_child[MAX_DEPTH] = { false };
-    const uint8_t *reg_data[MAX_DEPTH] = { 0 };
-    uint32_t reg_length[MAX_DEPTH] = { 0 };
+    uint32_t address_cells[MAX_DEPTH];
+    uint32_t size_cells[MAX_DEPTH];
+    bool is_memory[MAX_DEPTH];
+    bool is_reserved_parent[MAX_DEPTH];
+    bool is_reserved_child[MAX_DEPTH];
+    const uint8_t *reg_data[MAX_DEPTH];
+    uint32_t reg_length[MAX_DEPTH];
+    address_cells[0] = 2u;
+    size_cells[0] = 1u;
     bool found_ram = false;
 
     const uint8_t *p = structure;
