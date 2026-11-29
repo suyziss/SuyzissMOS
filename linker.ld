@@ -7,6 +7,8 @@ SECTIONS
 
     .text : ALIGN(4K) {
         KEEP(*(.text.boot))
+        . = ALIGN(2048);
+        KEEP(*(.text.vectors))
         *(.text .text.*)
     }
 
