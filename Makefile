@@ -11,7 +11,8 @@ ASFLAGS := $(TARGET) -mcpu=cortex-a53 -ffreestanding -O2
 LDFLAGS := -m aarch64elf -T linker.ld -nostdlib --gc-sections \
            -Map=$(BUILD)/suyzissos.map
 
-OBJS := $(BUILD)/boot.o $(BUILD)/main.o $(BUILD)/uart_pl011.o
+OBJS := $(BUILD)/boot.o $(BUILD)/vectors.o $(BUILD)/main.o \
+        $(BUILD)/exception.o $(BUILD)/uart_pl011.o
 
 .PHONY: all clean run
 all: $(BUILD)/suyzissos.elf
@@ -22,7 +23,13 @@ $(BUILD):
 $(BUILD)/boot.o: arch/aarch64/boot.S | $(BUILD)
 	$(CC) $(ASFLAGS) -c $< -o $@
 
+$(BUILD)/vectors.o: arch/aarch64/vectors.S | $(BUILD)
+	$(CC) $(ASFLAGS) -c $< -o $@
+
 $(BUILD)/main.o: kernel/main.c | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/exception.o: kernel/exception.c | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/uart_pl011.o: kernel/drivers/uart_pl011.c | $(BUILD)
