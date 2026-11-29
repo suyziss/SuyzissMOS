@@ -11,13 +11,15 @@ SuyzissOS is not based on Android, AOSP, or the Linux kernel. The first target i
 - AArch64 entry point, early stack, and BSS initialization
 - Preserve and parse QEMU's flattened device tree (FDT)
 - Discover RAM from the device tree
-- Reserve the kernel image, boot stack, and FDT pages
-- 4 KiB physical page allocator with allocation-state checks
+- Validate FDT header, structure/string block bounds, property names, and token depth
+- Reserve the kernel image, boot stack, FDT pages, FDT memreserve entries, and reserved-memory regions
+- 4 KiB physical page allocator with allocation-state checks, double-free/NULL-free rejection, and overflow guards
+- Boot-time allocator self-tests, also checked by the QEMU CI workflow
 - PL011 UART output and input
 - Interactive ANSI serial console with memory information and allocator self-test
 - 2 KiB-aligned AArch64 exception vectors and fatal diagnostics
 
-The allocator is an early single-core implementation. It is not SMP-safe and does not yet provide virtual memory or a kernel heap. The console is text-based over the emulated serial port; graphical framebuffer support is a later milestone.
+The allocator is an early single-core implementation. It manages up to 1 GiB from the first discovered RAM bank, is not SMP-safe, and does not yet provide virtual memory or a kernel heap. Additional RAM banks and dynamic memory hot-plug are not supported yet. The console is text-based over the emulated serial port; graphical framebuffer support is a later milestone.
 
 ## Build and run
 
