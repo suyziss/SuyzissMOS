@@ -4,6 +4,7 @@ ENTRY(_start)
 SECTIONS
 {
     . = 0x40080000;
+    __kernel_start = .;
 
     .text : ALIGN(4K) {
         KEEP(*(.text.boot))
@@ -12,13 +13,8 @@ SECTIONS
         *(.text .text.*)
     }
 
-    .rodata : ALIGN(4K) {
-        *(.rodata .rodata.*)
-    }
-
-    .data : ALIGN(4K) {
-        *(.data .data.*)
-    }
+    .rodata : ALIGN(4K) { *(.rodata .rodata.*) }
+    .data : ALIGN(4K) { *(.data .data.*) }
 
     .bss (NOLOAD) : ALIGN(4K) {
         . = ALIGN(8);
@@ -32,10 +28,7 @@ SECTIONS
     . = ALIGN(16);
     . += 0x10000;
     __stack_top = .;
+    __kernel_end = .;
 
-    /DISCARD/ : {
-        *(.comment)
-        *(.note*)
-        *(.eh_frame*)
-    }
+    /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) }
 }
