@@ -161,7 +161,9 @@ static bool parse_fdt(uint64_t address, uint64_t *base, uint64_t *size)
     }
     if (!reserve_terminated) return false;
 
-    uint32_t ac = 2, sc = 1, depth = 0;
+    uint32_t depth = 0;
+    uint32_t address_cells[MAX_DEPTH] = { 2u };
+    uint32_t size_cells[MAX_DEPTH] = { 1u };
     bool is_memory[MAX_DEPTH] = { false };
     bool is_reserved_parent[MAX_DEPTH] = { false };
     bool is_reserved_child[MAX_DEPTH] = { false };
@@ -181,6 +183,8 @@ static bool parse_fdt(uint64_t address, uint64_t *base, uint64_t *size)
             while (name_end < structure_end && *name_end) ++name_end;
             if (name_end == structure_end) return false;
             uint32_t name_len = (uint32_t)(name_end - name);
+            address_cells[depth] = depth ? address_cells[depth - 1u] : 2u;
+            size_cells[depth] = depth ? size_cells[depth - 1u] : 1u;
             is_memory[depth] = depth == 1u && bounded_string_prefix(name, name_len, "memory");
             is_reserved_parent[depth] = depth == 1u &&
                 bounded_string_equal(name, name_len, "reserved-memory");
@@ -196,14 +200,16 @@ static bool parse_fdt(uint64_t address, uint64_t *base, uint64_t *size)
             --depth;
             if (is_memory[depth] && reg_data[depth] && !found_ram) {
                 if (!parse_reg_ranges(reg_data[depth], reg_length[depth],
-                                      ac, sc, base, size, false))
+                                      address_cells[depth], size_cells[depth],
+                                      base, size, false))
                     return false;
                 found_ram = true;
             }
             if (is_reserved_child[depth] && reg_data[depth]) {
                 uint64_t ignored_base = 0, ignored_size = 0;
                 if (!parse_reg_ranges(reg_data[depth], reg_length[depth],
-                                      ac, sc, &ignored_base, &ignored_size, true))
+                                      address_cells[depth], size_cells[depth],
+                                      &ignored_base, &ignored_size, true))
                     return false;
             }
         } else if (token == FDT_PROP) {
@@ -220,12 +226,12 @@ static bool parse_fdt(uint64_t address, uint64_t *base, uint64_t *size)
             if (prop_end == strings_end) return false;
             uint32_t prop_name_len = (uint32_t)(prop_end - prop_name);
 
-            if (depth == 1u && bounded_string_equal(prop_name, prop_name_len, "#address-cells")) {
+            if (bounded_string_equal(prop_name, prop_name_len, "#address-cells")) {
                 if (length != 4u) return false;
-                ac = be32(p);
-            } else if (depth == 1u && bounded_string_equal(prop_name, prop_name_len, "#size-cells")) {
+                address_cells[depth - 1u] = be32(p);
+            } else if (bounded_string_equal(prop_name, prop_name_len, "#size-cells")) {
                 if (length != 4u) return false;
-                sc = be32(p);
+                size_cells[depth - 1u] = be32(p);
             } else if (bounded_string_equal(prop_name, prop_name_len, "device_type")) {
                 if (bounded_string_equal(p, length, "memory"))
                     is_memory[depth - 1u] = true;
@@ -234,7 +240,9 @@ static bool parse_fdt(uint64_t address, uint64_t *base, uint64_t *size)
                 reg_length[depth - 1u] = length;
             }
 
-            if (ac < 1u || ac > 2u || sc < 1u || sc > 2u) return false;
+            if (address_cells[depth - 1u] < 1u || address_cells[depth - 1u] > 2u ||
+                size_cells[depth - 1u] < 1u || size_cells[depth - 1u] > 2u)
+                return false;
             uintptr_t next = ((uintptr_t)(p + length) + 3u) & ~(uintptr_t)3u;
             if (next > (uintptr_t)structure_end) return false;
             p = (const uint8_t *)next;
@@ -274,6 +282,7 @@ bool memory_init(uint64_t dtb)
 
     uint64_t raw_end;
     if (add_overflow_u64(ram_base, ram_size, &raw_end)) return false;
+    if (ram_base > UINT64_MAX - (PAGE_SIZE - 1u)) return false;
     uint64_t first = (ram_base + PAGE_SIZE - 1u) & ~(PAGE_SIZE - 1u);
     uint64_t end = raw_end & ~(PAGE_SIZE - 1u);
     if (end <= first) return false;
@@ -288,9 +297,11 @@ bool memory_init(uint64_t dtb)
 
     uint64_t kernel_start = (uint64_t)(uintptr_t)__kernel_start;
     uint64_t kernel_end = (uint64_t)(uintptr_t)__kernel_end;
+    if (kernel_end < kernel_start || dtb > UINT64_MAX - 4u) return false;
     uint64_t dtb_total = be32((const void *)(uintptr_t)(dtb + 4u));
     uint64_t dtb_end;
-    if (add_overflow_u64(dtb, dtb_total, &dtb_end)) return false;
+    if (dtb_total < FDT_HEADER_SIZE || add_overflow_u64(dtb, dtb_total, &dtb_end) ||
+        dtb_end > UINT64_MAX - (PAGE_SIZE - 1u)) return false;
     uint64_t dtb_start_page = dtb & ~(PAGE_SIZE - 1u);
     uint64_t dtb_end_page = (dtb_end + PAGE_SIZE - 1u) & ~(PAGE_SIZE - 1u);
 
@@ -320,6 +331,7 @@ void *page_alloc(void)
 {
     if (!free_list) return 0;
     page_node_t *node = free_list;
+    if (ram_base > UINT64_MAX - (PAGE_SIZE - 1u)) return 0;
     uint64_t first = (ram_base + PAGE_SIZE - 1u) & ~(PAGE_SIZE - 1u);
     uint64_t address = (uint64_t)(uintptr_t)node;
     if (address < first || (address & (PAGE_SIZE - 1u))) return 0;
@@ -338,6 +350,7 @@ bool page_free(void *ptr)
 {
     if (!ptr) return false;
     uint64_t address = (uint64_t)(uintptr_t)ptr;
+    if (ram_base > UINT64_MAX - (PAGE_SIZE - 1u)) return false;
     uint64_t first = (ram_base + PAGE_SIZE - 1u) & ~(PAGE_SIZE - 1u);
     if ((address & (PAGE_SIZE - 1u)) || address < first) return false;
 
