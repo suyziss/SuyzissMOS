@@ -44,6 +44,7 @@ jobs:
           cat qemu.log
           grep -F "[memory] FDT parsed; physical page allocator online" qemu.log
           grep -F "[test] page allocator allocate/free PASS" qemu.log
+          grep -F "[test] invalid frees rejected PASS" qemu.log
           grep -F "[ui] SuyzissOS Console 0.4 ready" qemu.log
       - name: Upload kernel and boot log
         if: always()
