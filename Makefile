@@ -4,7 +4,7 @@ TARGET := --target=aarch64-none-elf
 BUILD := build
 CFLAGS := $(TARGET) -mcpu=cortex-a53 -ffreestanding -fno-builtin \
           -fno-stack-protector -fno-pic -fno-unwind-tables \
-          -fno-asynchronous-unwind-tables -mstrict-align -O2 \
+          -fno-asynchronous-unwind-tables -mstrict-align -mgeneral-regs-only -O2 \
           -Wall -Wextra -Werror -std=c11 -Ikernel
 ASFLAGS := $(TARGET) -mcpu=cortex-a53 -ffreestanding -O2
 LDFLAGS := -m aarch64elf -T linker.ld -nostdlib --gc-sections \
