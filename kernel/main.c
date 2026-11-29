@@ -22,9 +22,12 @@ void kernel_main(void)
         bool ok = a != 0 && b != 0;
         if (a) ok = page_free(a) && ok;
         if (b) ok = page_free(b) && ok;
+        bool invalid_free_ok = a && !page_free(a) && !page_free(0);
         ok = (memory_free_pages() == before) && ok;
         uart_puts(ok ? "[test] page allocator allocate/free PASS\r\n"
                      : "[test] page allocator allocate/free FAIL\r\n");
+        uart_puts(invalid_free_ok ? "[test] invalid frees rejected PASS\r\n"
+                                  : "[test] invalid frees rejected FAIL\r\n");
     } else {
         uart_puts("[memory] FDT parse or allocator initialization failed\r\n");
         uart_puts("[test] page allocator SKIPPED\r\n");
