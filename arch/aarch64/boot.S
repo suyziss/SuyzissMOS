@@ -1,7 +1,6 @@
- .section .text.boot, "ax"
+.section .text.boot, "ax"
 .global _start
 .type _start, %function
-
 _start:
     mov     x19, x0
     msr     daifset, #0xf
