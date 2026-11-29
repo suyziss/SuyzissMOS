@@ -26,7 +26,13 @@ static void allocator_test(void)
     uart_puts("\r\n  Allocate B: "); uart_puts(b ? "OK " : "FAILED ");
     if (b) uart_puthex((uint64_t)(uintptr_t)b);
     bool fa = a && page_free(a), fb = b && page_free(b);
+    bool double_free_rejected = a && !page_free(a);
+    bool null_free_rejected = !page_free(0);
     uart_puts("\r\n  Free both: "); uart_puts(fa && fb ? "OK" : "FAILED");
+    uart_puts("\r\n  Double free rejected: ");
+    uart_puts(double_free_rejected ? "YES" : "NO");
+    uart_puts("\r\n  NULL free rejected: ");
+    uart_puts(null_free_rejected ? "YES" : "NO");
     uart_puts("\r\n  Counter restored: ");
     uart_puts(memory_free_pages() == before ? "YES\r\n" : "NO\r\n");
 }
