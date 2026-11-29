@@ -16,21 +16,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Install toolchain and emulator
         run: |
           sudo apt-get update
           sudo apt-get install -y clang lld make qemu-system-arm
-
       - name: Build ARM64 kernel
         run: make
-
       - name: Verify ELF architecture
         run: |
           file build/suyzissos.elf
           readelf -h build/suyzissos.elf | grep -E 'Machine:.*AArch64'
-
-      - name: Boot kernel in QEMU
+      - name: Boot kernel and verify memory manager and console
         shell: bash
         run: |
           set +e
@@ -41,15 +37,13 @@ jobs:
             -kernel build/suyzissos.elf > qemu.log 2>&1
           status=$?
           set -e
-
           if [[ "$status" -ne 124 && "$status" -ne 0 ]]; then
             cat qemu.log
             exit "$status"
           fi
-
           cat qemu.log
-          grep -F "[boot] milestone 0.3 complete" qemu.log
-
+          grep -F "[memory] FDT parsed; physical page allocator online" qemu.log
+          grep -F "[ui] SuyzissOS Console 0.4 ready" qemu.log
       - name: Upload kernel and boot log
         if: always()
         uses: actions/upload-artifact@v4
