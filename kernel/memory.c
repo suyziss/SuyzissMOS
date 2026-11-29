@@ -145,11 +145,12 @@ void *page_alloc(void)
 {
     if (!free_list) return 0;
     page_node_t *node = free_list;
-    free_list = node->next;
     uint64_t first = (ram_base + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
     uint64_t addr = (uint64_t)(uintptr_t)node;
+    if (addr < first || (addr & (PAGE_SIZE - 1))) return 0;
     uint64_t index = (addr - first) / PAGE_SIZE;
     if (index >= total_pages || !getbit(managed, index) || getbit(allocated, index)) return 0;
+    free_list = node->next;
     setbit(allocated, index); --free_pages;
     return node;
 }
