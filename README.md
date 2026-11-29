@@ -2,17 +2,22 @@
 
 An experimental, from-scratch ARM64 mobile operating system.
 
-**Current milestone:** 0.1 — bare-metal kernel bring-up in QEMU.
+**Current milestone:** 0.3-dev — kernel logging, exception vectors, and fatal exception diagnostics.
 
 SuyzissOS is not based on Android, AOSP, or the Linux kernel. The first target is QEMU's `virt` ARM64 machine. Physical-phone support is a later project requiring device-specific boot, display, input, power, and firmware work.
 
 ## Current implementation
 
-- AArch64 entry point in assembly
-- Stack initialization
+- AArch64 entry point and early stack setup
 - `.bss` zero-initialization
-- Minimal PL011 UART driver for QEMU `virt`
-- Kernel boot banner and serial diagnostics
+- PL011 UART output for QEMU `virt`
+- Minimal structured kernel log messages
+- 2 KiB-aligned AArch64 exception vector table (16 slots)
+- Vector-base installation for the active EL1, EL2, or EL3
+- Fatal exception diagnostics: vector index, CurrentEL, ESR, ELR, FAR, and SPSR
+- GitHub Actions build and QEMU boot smoke test
+
+The exception handler is intentionally terminal: it reports the fault and halts. Returning from arbitrary synchronous exceptions is not implemented yet.
 
 ## Build requirements
 
@@ -44,15 +49,17 @@ qemu-system-aarch64 \
   -kernel build/suyzissos.elf
 ```
 
-Expected serial output:
+Expected serial output includes:
 
 ```text
-SuyzissOS 0.1
-[boot] ARM64 entry reached
-[boot] stack and BSS ready
-[hal] PL011 UART initialized
-[kernel] hello from SuyzissOS
-[boot] milestone 0.1 complete
+SuyzissOS 0.2-dev
+[info] ARM64 entry reached
+[info] stack and BSS initialized
+[info] PL011 UART initialized
+[info] exception vector table installed
+[info] EL1/EL2/EL3 exception diagnostics ready
+[info] kernel is running in polling mode
+[boot] milestone 0.3 complete
 ```
 
 Exit QEMU with `Ctrl+A`, then `X`.
@@ -65,23 +72,27 @@ Exit QEMU with `Ctrl+A`, then `X`.
 ├── Makefile
 ├── README.md
 ├── linker.ld
-├── arch/aarch64/boot.S
+├── arch/aarch64/
+│   ├── boot.S
+│   └── vectors.S
 └── kernel/
     ├── main.c
-    └── drivers/uart_pl011.c
+    ├── exception.c
+    └── drivers/
+        └── uart_pl011.c
 ```
 
 ## Roadmap
 
-- [x] 0.1: ARM64 entry, stack, BSS, serial output (implementation staged; CI verifies execution)
-- [ ] 0.2: structured logging and panic handling
-- [ ] 0.3: exception vectors and exception diagnostics
-- [ ] 0.4: physical memory manager and MMU
-- [ ] 0.5: timer and scheduler
-- [ ] 0.6: device model and input
-- [ ] 0.7: framebuffer and graphics
-- [ ] 0.8: window server and UI framework
-- [ ] 0.9: system services and application model
+- [x] 0.1: ARM64 entry, stack, BSS, serial output
+- [x] 0.2: basic kernel logging and fatal diagnostics
+- [x] 0.3-dev: exception vectors and syndrome-register reporting
+- [ ] 0.4: physical memory map and page allocator
+- [ ] 0.5: MMU and address-space foundations
+- [ ] 0.6: generic timer and scheduler
+- [ ] 0.7: device model and input
+- [ ] 0.8: framebuffer and graphics
+- [ ] 0.9: window server and UI framework
 - [ ] 1.0: SuyzissOS Alpha
 
 ## Design principles
@@ -94,4 +105,4 @@ Exit QEMU with `Ctrl+A`, then `X`.
 
 ## Current limitations
 
-This is a bring-up kernel, not a usable phone OS. It has no filesystem, networking, process isolation, touchscreen, battery management, graphical interface, or physical-phone drivers. QEMU serial output is the first proof that the kernel executes independently.
+This is a bring-up kernel, not a usable phone OS. It has no filesystem, networking, process isolation, touchscreen, battery management, graphical interface, or physical-phone drivers. QEMU serial output is the initial validation target.
