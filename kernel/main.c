@@ -16,8 +16,18 @@ void kernel_main(void)
 
     if (memory_init(boot_dtb_ptr)) {
         uart_puts("[memory] FDT parsed; physical page allocator online\r\n");
+        uint64_t before = memory_free_pages();
+        void *a = page_alloc();
+        void *b = page_alloc();
+        bool ok = a != 0 && b != 0;
+        if (a) ok = page_free(a) && ok;
+        if (b) ok = page_free(b) && ok;
+        ok = (memory_free_pages() == before) && ok;
+        uart_puts(ok ? "[test] page allocator allocate/free PASS\r\n"
+                     : "[test] page allocator allocate/free FAIL\r\n");
     } else {
         uart_puts("[memory] FDT parse or allocator initialization failed\r\n");
+        uart_puts("[test] page allocator SKIPPED\r\n");
     }
 
     uart_puts("[boot] milestone 0.4 memory manager initialized\r\n");
