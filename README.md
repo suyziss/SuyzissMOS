@@ -9,6 +9,7 @@ SuyzissOS is not based on Android, AOSP, or the Linux kernel. The first target i
 ## Current implementation
 
 - AArch64 entry point, early stack, and BSS initialization
+- Freestanding C kernel built with general-purpose registers only until FP/SIMD access is explicitly initialized
 - Preserve and parse QEMU's flattened device tree (FDT)
 - Discover RAM from the device tree
 - Validate FDT header, structure/string block bounds, property names, and token depth
